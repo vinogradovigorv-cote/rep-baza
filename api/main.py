@@ -1,0 +1,117 @@
+import os, time, sqlite3
+from fastapi import FastAPI, Request, HTTPException
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from platega import create_payment, verify_signature
+from scheduler import start_scheduler
+
+app = FastAPI()
+DB = "/app/db/tutor.db"
+
+def _db():
+    c = sqlite3.connect(DB); c.row_factory = sqlite3.Row; return c
+
+@app.on_event("startup")
+async def startup():
+    c = _db()
+    with open("/app/db/init.sql") as f: c.executescript(f.read())
+    c.close()
+    start_scheduler()
+
+@app.get("/check_whitelist")
+async def check_whitelist(phone: str):
+    c = _db(); r = c.execute("SELECT 1 FROM whitelist WHERE phone=?", (phone,)).fetchone(); c.close()
+    return {"allowed": r is not None}
+
+class Reg(BaseModel):
+    tg_id: int; phone: str; name: str
+@app.post("/register")
+async def register(d: Reg):
+    c = _db()
+    c.execute("INSERT OR REPLACE INTO users (tg_id,phone,name,created_at) VALUES (?,?,?,?)",
+              (d.tg_id, d.phone, d.name, int(time.time())))
+    c.commit(); c.close(); return {"ok": True}
+
+@app.get("/api/me")
+async def me(tg_id: int):
+    c = _db()
+    u = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
+    if not u: c.close(); raise HTTPException(403, "no access")
+    lessons = c.execute("SELECT * FROM lessons WHERE student_tg_id=? AND dt>? ORDER BY dt",
+                        (tg_id, int(time.time()))).fetchall()
+    pays = c.execute("SELECT * FROM payments WHERE tg_id=? ORDER BY created_at DESC", (tg_id,)).fetchall()
+    c.close()
+    return {"user": dict(u), "lessons": [dict(x) for x in lessons], "payments": [dict(x) for x in pays]}
+
+class Pay(BaseModel):
+    tg_id: int; lessons_count: int
+@app.post("/create_payment")
+async def pay(d: Pay):
+    url = await create_payment(d.tg_id, d.lessons_count * 1500, d.lessons_count)
+    return {"url": url}
+
+@app.post("/webhook/platega")
+async def hook(req: Request):
+    data = dict(await req.form())
+    if not verify_signature(data): raise HTTPException(400, "bad sign")
+    c = _db()
+    p = c.execute("SELECT * FROM payments WHERE platega_order_id=?", (data.get("order_id"),)).fetchone()
+    if not p: c.close(); raise HTTPException(404, "no order")
+    if data.get("status") == "success":
+        c.execute("UPDATE payments SET status='success' WHERE id=?", (p["id"],))
+        c.execute("UPDATE users SET balance=balance+? WHERE tg_id=?", (p["lessons_count"], p["tg_id"]))
+        c.commit()
+    c.close(); return {"ok": True}
+
+# ---- админ ----
+@app.get("/admin/students")
+async def students():
+    c = _db(); r = c.execute("SELECT * FROM users ORDER BY name").fetchall(); c.close()
+    return [dict(x) for x in r]
+
+class Phone(BaseModel):
+    phone: str
+@app.post("/admin/add_whitelist")
+async def add_wl(d: Phone):
+    c = _db(); c.execute("INSERT OR IGNORE INTO whitelist VALUES (?,?)", (d.phone, int(time.time())))
+    c.commit(); c.close(); return {"ok": True}
+
+class Credit(BaseModel):
+    tg_id: int
+@app.post("/admin/mock_credit")
+async def credit(d: Credit):
+    c = _db(); u = c.execute("SELECT 1 FROM users WHERE tg_id=?", (d.tg_id,)).fetchone()
+    if u:
+        c.execute("UPDATE users SET balance=balance+1 WHERE tg_id=?", (d.tg_id,)); c.commit()
+    c.close(); return {"ok": bool(u)}
+
+@app.get("/admin/lessons")
+async def admin_lessons(day: str):
+    # day = YYYY-MM-DD (локально сервера)
+    from datetime import datetime
+    d0 = int(datetime.strptime(day, "%Y-%m-%d").timestamp())
+    c = _db()
+    rows = c.execute(
+        "SELECT l.*, u.name FROM lessons l JOIN users u ON l.student_tg_id=u.tg_id "
+        "WHERE l.dt>=? AND l.dt<?+86400 ORDER BY l.dt", (d0, d0)).fetchall()
+    c.close(); return [dict(x) for x in rows]
+
+class Lesson(BaseModel):
+    student_tg_id: int; dt: int; subject: str
+@app.post("/admin/create_lesson")
+async def mk_lesson(d: Lesson):
+    c = _db()
+    c.execute("INSERT INTO lessons (student_tg_id,dt,subject,status,created_at) VALUES (?,?,?,'scheduled',?)",
+              (d.student_tg_id, d.dt, d.subject, int(time.time())))
+    c.commit(); c.close(); return {"ok": True}
+
+@app.post("/admin/lesson_status")
+async def set_status(req: Request):
+    b = await req.json(); lid = b["id"]; status = b["status"]
+    c = _db()
+    if status == "completed":
+        c.execute("UPDATE users SET balance=MAX(balance-1,0) WHERE tg_id=(SELECT student_tg_id FROM lessons WHERE id=?)", (lid,))
+    c.execute("UPDATE lessons SET status=? WHERE id=?", (status, lid))
+    c.commit(); c.close(); return {"ok": True}
+
+app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")

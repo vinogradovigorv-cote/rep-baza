@@ -1,0 +1,26 @@
+services:
+  api:
+    build: ./api
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./db:/app/db
+    restart: unless-stopped
+
+  bot:
+    build: ./bot
+    env_file: .env
+    volumes:
+      - ./db:/app/db
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --url http://api:8000 --no-autoupdate
+    depends_on:
+      - api
+    restart: unless-stopped
+

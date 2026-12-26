@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head><body>
+<span class="tag">панель репетитора</span>
+<h1>КАЛЕНДАРЬ<span class="outline">ЗАНЯТИЙ</span></h1>
+<hr>
+<div class="nav">
+  <button class="btn ghost" id="prev">←</button>
+  <b id="dayLabel"></b>
+  <button class="btn ghost" id="next">→</button>
+</div>
+<div class="cal" id="cal"></div>
+
+<h1 style="font-size:20px;margin-top:24px">НОВОЕ ЗАНЯТИЕ</h1>
+<div class="card">
+  <label>Ученик</label><select id="stSelect"></select>
+  <label>Дата</label><input type="date" id="dDate">
+  <label>Время</label><input type="time" id="dTime" value="18:00">
+  <label>Предмет</label><input type="text" id="dSub" placeholder="Математика" value="Математика">
+  <button class="btn" id="addBtn" style="margin-top:10px">Создать</button>
+</div>
+
+<h1 style="font-size:20px;margin-top:24px">УЧЕНИКИ</h1>
+<div class="card"><table id="stTable"></table></div>
+<script src="/admin.js"></script>
+</body></html>
