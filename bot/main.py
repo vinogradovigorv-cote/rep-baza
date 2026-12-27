@@ -1,4 +1,4 @@
-cat > bot/main.py <<'EOF'
+cat > bot/main.py <<'PYEOF'
 import asyncio, os, socket, aiohttp
 from aiogram import Bot, Dispatcher, F
 from aiogram.types import Message
@@ -10,9 +10,7 @@ from handlers import student, admin
 ADMIN_ID = int(os.getenv("ADMIN_TG_ID"))
 API = os.getenv("API_URL")
 
-session = AiohttpSession(
-    connector=aiohttp.TCPConnector(family=socket.AF_INET)
-)
+session = AiohttpSession(connector=aiohttp.TCPConnector(family=socket.AF_INET))
 bot = Bot(os.getenv("BOT_TOKEN"), session=session)
 dp = Dispatcher()
 
@@ -51,4 +49,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-EOF
+PYEOF

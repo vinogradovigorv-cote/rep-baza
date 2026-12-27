@@ -1,4 +1,4 @@
-cat > api/scheduler.py <<'EOF'
+cat > api/scheduler.py <<'PYEOF'
 import os, time, socket, aiohttp, sqlite3
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from aiogram import Bot
@@ -36,4 +36,4 @@ def start_scheduler():
     sch = AsyncIOScheduler()
     sch.add_job(tick, "interval", seconds=30)
     sch.start()
-EOF
+PYEOF
