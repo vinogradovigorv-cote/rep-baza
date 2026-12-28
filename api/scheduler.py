@@ -5,7 +5,7 @@ from aiogram.client.session.aiohttp import AiohttpSession
 
 BOT = Bot(
     os.getenv("BOT_TOKEN"),
-    session=AiohttpSession(connector=aiohttp.TCPConnector(family=socket.AF_INET))
+    session=AiohttpSession()
 )
 ADMIN_ID = int(os.getenv("ADMIN_TG_ID"))
 

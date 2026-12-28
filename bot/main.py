@@ -9,7 +9,7 @@ from handlers import student, admin
 ADMIN_ID = int(os.getenv("ADMIN_TG_ID"))
 API = os.getenv("API_URL")
 
-session = AiohttpSession(connector=aiohttp.TCPConnector(family=socket.AF_INET))
+session = AiohttpSession()
 bot = Bot(os.getenv("BOT_TOKEN"), session=session)
 dp = Dispatcher()
 
