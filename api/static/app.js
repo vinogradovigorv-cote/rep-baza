@@ -1,5 +1,5 @@
 const tg = window.Telegram.WebApp; tg.expand();
-const uid = 9235947433;
+const uid =354495288 ;
 let nextDt = null, tickId = null;
 
 function fmt(ts){return new Date(ts*1000).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
