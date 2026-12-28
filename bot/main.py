@@ -1,4 +1,3 @@
-cat > bot/main.py <<'PYEOF'
 import asyncio, os, socket, aiohttp
 from aiogram import Bot, Dispatcher, F
 from aiogram.types import Message
@@ -49,4 +48,3 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-PYEOF
