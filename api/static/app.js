@@ -1,6 +1,10 @@
 const tg = window.Telegram.WebApp; tg.expand();
 const uid = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
   || new URLSearchParams(location.search).get('tg_id') || 354495288;
+
+const statusEl = document.getElementById('status');
+if(statusEl) statusEl.innerHTML = `<p style="font-size:12px;color:#888">uid: ${uid}</p>`;
+
 let nextDt = null, tickId = null;
 let day = new Date(); day.setHours(0,0,0,0);
 let myLessons = [];
@@ -34,12 +38,20 @@ function renderCal(){
   });
 }
 
-fetch(`/api/me?tg_id=${uid}`).then(r=>r.json()).then(d=>{
-  if(!d.user){document.getElementById('status').innerHTML='<p class="muted">Нет доступа. Попросите репетитора добавить вас.</p>';return;}
-  document.getElementById('status').innerHTML=`<div class="row"><span class="big">${d.user.name}</span><span class="pill">баланс: ${d.user.balance}</span></div>`;
+fetch(`/api/me?tg_id=${uid}`).then(r=>{
+  if(statusEl) statusEl.innerHTML += `<p style="font-size:12px;color:#888">HTTP: ${r.status}</p>`;
+  return r.json();
+}).then(d=>{
+  if(!d.user){
+    if(statusEl) statusEl.innerHTML += `<p style="font-size:12px;color:red">Нет доступа. uid=${uid}</p>`;
+    return;
+  }
+  if(statusEl) statusEl.innerHTML=`<div class="row"><span class="big">${d.user.name}</span><span class="pill">баланс: ${d.user.balance}</span></div>`;
   myLessons=d.lessons||[];
   const up=myLessons.filter(l=>l.dt*1000>Date.now()).sort((a,b)=>a.dt-b.dt);
   if(up.length){nextDt=up[0].dt;const tb=document.getElementById('timerBlock');if(tb)tb.style.display='block';renderTimer();tickId=setInterval(renderTimer,1000);}
   renderCal();
   document.getElementById('pays').innerHTML=(d.payments&&d.payments.length)?d.payments.map(p=>`<div class="card"><div class="row"><span>${p.lessons_count} зан.</span><span class="pill ${p.status}">${p.status}</span></div><div class="muted">${fmt(p.created_at)}</div></div>`).join(''):'<p class="muted">Нет платежей.</p>';
+}).catch(e=>{
+  if(statusEl) statusEl.innerHTML += `<p style="font-size:12px;color:red">Error: ${e.message}</p>`;
 });
