@@ -47,7 +47,7 @@ loadStudents(); loadCal();
 
 async function del(id){
   if(!confirm('Удалить ученика и его занятия? Платежи останутся.')) return;
-  const r = await fetch('/admin/delete-student/'+id,{method:'POST'});
+  const r = await fetch('/admin/delete-student',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tg_id:id})});
   if(!r.ok){alert('Ошибка '+r.status); return;}
   loadStudents(); loadCal();
 }

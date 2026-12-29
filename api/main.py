@@ -134,15 +134,15 @@ async def reset():
     c.close()
     return {"ok": True, "users_left": u}
 
-@app.post("/admin/delete-student/{tg_id}")
-async def delete_student(tg_id: int):
+@app.post("/admin/delete-student")
+async def delete_student(d: dict):
     c = _db()
-    lesson_ids = [r[0] for r in c.execute("SELECT id FROM lessons WHERE student_tg_id=?", (tg_id,)).fetchall()]
+    lesson_ids = [r[0] for r in c.execute("SELECT id FROM lessons WHERE student_tg_id=?", (d["tg_id"],)).fetchall()]
     if lesson_ids:
         c.execute("DELETE FROM reminders_sent WHERE lesson_id IN (" + ",".join("?"*len(lesson_ids)) + ")", lesson_ids)
-    c.execute("DELETE FROM lessons WHERE student_tg_id=?", (tg_id,))
-    phone = c.execute("SELECT phone FROM users WHERE tg_id=?", (tg_id,)).fetchone()
-    c.execute("DELETE FROM users WHERE tg_id=?", (tg_id,))
+    c.execute("DELETE FROM lessons WHERE student_tg_id=?", (d["tg_id"],))
+    phone = c.execute("SELECT phone FROM users WHERE tg_id=?", (d["tg_id"],)).fetchone()
+    c.execute("DELETE FROM users WHERE tg_id=?", (d["tg_id"],))
     if phone:
         c.execute("DELETE FROM whitelist WHERE phone=?", (phone[0],))
     c.commit(); c.close()
