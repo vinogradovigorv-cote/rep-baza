@@ -46,6 +46,8 @@ document.getElementById('dDate').value = iso(day);
 loadStudents(); loadCal();
 
 async function del(id){
-  await fetch('/admin/student/'+id,{method:'DELETE'});
+  if(!confirm('Удалить ученика и его занятия? Платежи останутся.')) return;
+  const r = await fetch('/admin/student/delete/'+id,{method:'POST'});
+  if(!r.ok){alert('Ошибка '+r.status); return;}
   loadStudents(); loadCal();
 }

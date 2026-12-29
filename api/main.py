@@ -134,7 +134,7 @@ async def reset():
     c.close()
     return {"ok": True, "users_left": u}
 
-@app.delete("/admin/student/{tg_id}")
+@app.post("/admin/student/delete/{tg_id}")
 async def delete_student(tg_id: int):
     c = _db()
     lesson_ids = [r[0] for r in c.execute("SELECT id FROM lessons WHERE student_tg_id=?", (tg_id,)).fetchall()]
