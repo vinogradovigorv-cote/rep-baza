@@ -123,7 +123,6 @@ async def set_status(req: Request):
     c.execute("UPDATE lessons SET status=? WHERE id=?", (status, lid))
     c.commit(); c.close(); return {"ok": True}
 
-app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")
 @app.post("/admin/reset")
 async def reset():
     c = _db()
@@ -147,3 +146,6 @@ async def delete_student(d: dict = Body(...)):
         c.execute("DELETE FROM whitelist WHERE phone=?", (phone[0],))
     c.commit(); c.close()
     return {"ok": True}
+
+# static mounted LAST so API routes match first
+app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")
