@@ -11,7 +11,7 @@ async function loadStudents(){
   document.getElementById('stTable').innerHTML =
     '<tr><th>Имя</th><th>Тел</th><th>Баланс</th><th></th></tr>' +
     students.map(s=>`<tr><td>${s.name}</td><td>${s.phone}</td><td>${s.balance}</td>
-      <td><button class="btn ghost" onclick="credit(${s.tg_id})">+1</button></td></tr>`).join('');
+      <td><button class="btn ghost" onclick="credit(${s.tg_id})">+1</button><button class="btn ghost" onclick="del(${s.tg_id})">🗑</button></td></tr>`).join('');
 }
 async function credit(id){await fetch('/admin/mock_credit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tg_id:id})});loadStudents();}
 
@@ -44,3 +44,8 @@ document.getElementById('next').onclick=()=>{day.setDate(day.getDate()+1);loadCa
 document.getElementById('dDate').value = iso(day);
 
 loadStudents(); loadCal();
+
+async function del(id){
+  await fetch('/admin/student/'+id,{method:'DELETE'});
+  loadStudents(); loadCal();
+}
