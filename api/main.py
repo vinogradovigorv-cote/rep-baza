@@ -38,7 +38,7 @@ class Reg(BaseModel):
 async def register(d: Reg):
     c = _db()
     c.execute("INSERT OR REPLACE INTO users (tg_id,phone,name,created_at) VALUES (?,?,?,?)",
-              (d.tg_id, d.phone, d.name, int(time.time())))
+              (d.tg_id, normalize_phone(d.phone), d.name, int(time.time())))
     c.commit(); c.close(); return {"ok": True}
 
 @app.get("/api/me")
