@@ -14,7 +14,7 @@ def _db():
 @app.on_event("startup")
 async def startup():
     c = _db()
-    with open("/app/db/init.sql") as f: c.executescript(f.read())
+    with open("/app/init.sql") as f: c.executescript(f.read())
     c.close()
     start_scheduler()
 
