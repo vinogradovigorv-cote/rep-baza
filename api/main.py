@@ -1,5 +1,5 @@
 import os, time, sqlite3
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request, HTTPException, Body
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from platega import create_payment, verify_signature
@@ -135,7 +135,7 @@ async def reset():
     return {"ok": True, "users_left": u}
 
 @app.post("/admin/delete-student")
-async def delete_student(d: dict):
+async def delete_student(d: dict = Body(...)):
     c = _db()
     lesson_ids = [r[0] for r in c.execute("SELECT id FROM lessons WHERE student_tg_id=?", (d["tg_id"],)).fetchall()]
     if lesson_ids:
