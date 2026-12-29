@@ -19,8 +19,17 @@ async def startup():
     start_scheduler()
 
 @app.get("/check_whitelist")
+
+def normalize_phone(raw):
+    digits = ''.join(c for c in str(raw) if c.isdigit())
+    if len(digits) == 11 and digits[0] == '8':
+        digits = '7' + digits[1:]
+    elif len(digits) == 10:
+        digits = '7' + digits
+    return digits if len(digits) == 11 and digits[0] == '7' else None
+
 async def check_whitelist(phone: str):
-    c = _db(); r = c.execute("SELECT 1 FROM whitelist WHERE phone=?", (phone,)).fetchone(); c.close()
+    c = _db(); r = c.execute("SELECT 1 FROM whitelist WHERE phone=?", (normalize_phone(phone),)).fetchone(); c.close()
     return {"allowed": r is not None}
 
 class Reg(BaseModel):
@@ -73,7 +82,7 @@ class Phone(BaseModel):
     phone: str
 @app.post("/admin/add_whitelist")
 async def add_wl(d: Phone):
-    c = _db(); c.execute("INSERT OR IGNORE INTO whitelist VALUES (?,?)", (d.phone, int(time.time())))
+    c = _db(); c.execute("INSERT OR IGNORE INTO whitelist VALUES (?,?)", (normalize_phone(d.phone), int(time.time())))
     c.commit(); c.close(); return {"ok": True}
 
 class Credit(BaseModel):

@@ -27,7 +27,14 @@ async def start(msg: Message):
 
 @dp.message(F.contact)
 async def contact(msg: Message):
-    phone = msg.contact.phone_number.replace("+", "")
+    phone = msg.contact.phone_number
+    # Нормализация: оставляем только цифры, 8→7, добавляем 7 если 10 цифр
+    digits = ''.join(c for c in phone if c.isdigit())
+    if len(digits) == 11 and digits[0] == '8':
+        digits = '7' + digits[1:]
+    elif len(digits) == 10:
+        digits = '7' + digits
+    phone = digits
     async with aiohttp.ClientSession(connector=aiohttp.TCPConnector(family=socket.AF_INET)) as s:
         async with s.get(f"{API}/check_whitelist?phone={phone}") as r:
             ok = (await r.json()).get("allowed")
