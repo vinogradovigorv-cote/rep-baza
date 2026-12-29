@@ -124,3 +124,12 @@ async def set_status(req: Request):
     c.commit(); c.close(); return {"ok": True}
 
 app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")
+@app.post("/admin/reset")
+async def reset():
+    c = _db()
+    c.execute("DELETE FROM users WHERE tg_id=7431507914")
+    c.execute("DELETE FROM whitelist")
+    c.commit()
+    u = c.execute("SELECT tg_id,name FROM users").fetchall()
+    c.close()
+    return {"ok": True, "users_left": u}
