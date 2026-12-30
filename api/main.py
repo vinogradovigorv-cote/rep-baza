@@ -189,5 +189,22 @@ async def debug_db():
     c.close()
     return {"users": users, "whitelist": whitelist, "lessons": lessons}
 
+
+@app.get("/debug/students_full")
+async def debug_students_full():
+    c = _db()
+    try:
+        rows = c.execute("""
+          SELECT u.tg_id, u.name, u.phone, u.balance,
+            (SELECT COUNT(*) FROM lessons l WHERE l.student_tg_id=u.tg_id AND l.status='completed') AS done,
+            (SELECT COALESCE(SUM(amount),0) FROM payments p WHERE p.tg_id=u.tg_id) AS paid_sum
+          FROM users u ORDER BY u.name
+        """).fetchall()
+        c.close()
+        return {"count": len(rows), "rows": [dict(r) for r in rows]}
+    except Exception as e:
+        c.close()
+        return {"error": str(e)}
+
 # static mounted LAST so API routes match first
 app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")
