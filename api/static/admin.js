@@ -15,7 +15,10 @@ function showTab(name){
 }
 
 async function loadStudents(){
-  students = await (await fetch('/admin/students_full',{headers:H})).json();
+  const r = await fetch('/admin/students_full',{headers:H});
+  console.log('students_full status:', r.status, 'initData:', INIT.length);
+  if(!r.ok){ document.getElementById('stTable').innerHTML = '<tr><td colspan=6>Ошибка '+r.status+': '+(await r.text())+'</td></tr>'; return; }
+  students = await r.json();
   document.getElementById('stSelect').innerHTML = students.map(s=>`<option value="${s.tg_id}">${s.name} (${s.phone})</option>`).join('');
   document.getElementById('stTable').innerHTML =
     '<tr><th>Имя</th><th>Тел</th><th>Проведено</th><th>Оплачено</th><th>Сумма</th><th></th></tr>' +
