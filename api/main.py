@@ -147,5 +147,18 @@ async def delete_student(d: dict = Body(...)):
     c.commit(); c.close()
     return {"ok": True}
 
+
+@app.get("/admin/students_full")
+async def students_full():
+    c = _db()
+    rows = c.execute("""
+      SELECT u.tg_id, u.name, u.phone, u.balance,
+        (SELECT COUNT(*) FROM lessons l WHERE l.student_tg_id=u.tg_id AND l.status='completed') AS done,
+        (SELECT COALESCE(SUM(amount),0) FROM payments p WHERE p.tg_id=u.tg_id) AS paid_sum
+      FROM users u ORDER BY u.name
+    """).fetchall()
+    c.close()
+    return [dict(r) for r in rows]
+
 # static mounted LAST so API routes match first
 app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")

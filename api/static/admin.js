@@ -5,14 +5,30 @@ let students = [];
 const iso = d => d.toISOString().slice(0,10);
 const label = d => d.toLocaleDateString('ru-RU',{weekday:'long',day:'2-digit',month:'long'});
 
+function showTab(name){
+  document.getElementById('tab-cal').style.display = name==='cal'?'block':'none';
+  document.getElementById('tab-students').style.display = name==='students'?'block':'none';
+  document.getElementById('tabCalBtn').classList.toggle('active', name==='cal');
+  document.getElementById('tabStuBtn').classList.toggle('active', name==='students');
+}
+
 async function loadStudents(){
-  students = await (await fetch('/admin/students')).json();
+  students = await (await fetch('/admin/students_full')).json();
   document.getElementById('stSelect').innerHTML = students.map(s=>`<option value="${s.tg_id}">${s.name} (${s.phone})</option>`).join('');
   document.getElementById('stTable').innerHTML =
-    '<tr><th>Имя</th><th>Тел</th><th>Баланс</th><th></th></tr>' +
-    students.map(s=>`<tr><td>${s.name}</td><td>${s.phone}</td><td>${s.balance}</td>
-      <td><button class="btn ghost" onclick="credit(${s.tg_id})">+1</button><button class="btn ghost" onclick="del(${s.tg_id})">🗑</button></td></tr>`).join('');
+    '<tr><th>Имя</th><th>Тел</th><th>Проведено</th><th>Оплачено</th><th>Сумма</th><th></th></tr>' +
+    students.map(s=>`<tr><td>${s.name}</td><td>${s.phone}</td><td>${s.done}</td><td>${s.balance}</td><td>${s.paid_sum} ₽</td>
+      <td><button class="btn ghost" onclick="addLessonFor(${s.tg_id})">+занятие</button>
+          <button class="btn ghost" onclick="credit(${s.tg_id})">+1</button>
+          <button class="btn ghost" onclick="del(${s.tg_id})">🗑</button></td></tr>`).join('');
 }
+
+function addLessonFor(id){
+  document.getElementById('stSelect').value = id;
+  document.getElementById('dDate').value = iso(day);
+  showTab('cal');
+}
+
 async function credit(id){await fetch('/admin/mock_credit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tg_id:id})});loadStudents();}
 
 async function loadCal(){
@@ -43,7 +59,7 @@ document.getElementById('prev').onclick=()=>{day.setDate(day.getDate()-1);loadCa
 document.getElementById('next').onclick=()=>{day.setDate(day.getDate()+1);loadCal();};
 document.getElementById('dDate').value = iso(day);
 
-loadStudents(); loadCal();
+loadStudents(); loadCal(); showTab('cal');
 
 async function del(id){
   if(!confirm('Удалить ученика и его занятия? Платежи останутся.')) return;
