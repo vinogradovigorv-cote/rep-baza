@@ -1,4 +1,6 @@
 const tg = window.Telegram.WebApp; tg.expand();
+const INIT = tg.initData || '';
+const H = {'Content-Type':'application/json','X-Telegram-Init-Data':INIT};
 let day = new Date(); day.setHours(0,0,0,0);
 let students = [];
 
@@ -13,7 +15,7 @@ function showTab(name){
 }
 
 async function loadStudents(){
-  students = await (await fetch('/admin/students_full')).json();
+  students = await (await fetch('/admin/students_full',{headers:H})).json();
   document.getElementById('stSelect').innerHTML = students.map(s=>`<option value="${s.tg_id}">${s.name} (${s.phone})</option>`).join('');
   document.getElementById('stTable').innerHTML =
     '<tr><th>Имя</th><th>Тел</th><th>Проведено</th><th>Оплачено</th><th>Сумма</th><th></th></tr>' +
@@ -29,11 +31,11 @@ function addLessonFor(id){
   showTab('cal');
 }
 
-async function credit(id){await fetch('/admin/mock_credit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tg_id:id})});loadStudents();}
+async function credit(id){await fetch('/admin/mock_credit',{method:'POST',headers:H,body:JSON.stringify({tg_id:id})});loadStudents();}
 
 async function loadCal(){
   document.getElementById('dayLabel').textContent = label(day);
-  const rows = await (await fetch('/admin/lessons?day='+iso(day))).json();
+  const rows = await (await fetch('/admin/lessons?day='+iso(day),{headers:H})).json();
   const cal = document.getElementById('cal'); cal.innerHTML='';
   for(let h=8;h<=20;h++){cal.insertAdjacentHTML('beforeend',`<div class="hour"><span class="h">${String(h).padStart(2,'0')}:00</span></div>`);}
   rows.forEach(l=>{
@@ -48,7 +50,7 @@ async function loadCal(){
 }
 async function done(id){await post('/admin/lesson_status',{id,status:'completed'});loadCal();loadStudents();}
 async function cancel(id){await post('/admin/lesson_status',{id,status:'cancelled'});loadCal();}
-async function post(u,b){await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});}
+async function post(u,b){await fetch(u,{method:'POST',headers:H,body:JSON.stringify(b)});}
 
 document.getElementById('addBtn').onclick = async ()=>{
   const dt = new Date(document.getElementById('dDate').value+'T'+document.getElementById('dTime').value).getTime()/1000;
@@ -63,7 +65,7 @@ loadStudents(); loadCal(); showTab('cal');
 
 async function del(id){
   if(!confirm('Удалить ученика и его занятия? Платежи останутся.')) return;
-  const r = await fetch('/admin/delete-student',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tg_id:id})});
+  const r = await fetch('/admin/delete-student',{method:'POST',headers:H,body:JSON.stringify({tg_id:id})});
   if(!r.ok){alert('Ошибка '+r.status); return;}
   loadStudents(); loadCal();
 }

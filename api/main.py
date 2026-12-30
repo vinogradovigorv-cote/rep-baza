@@ -1,5 +1,7 @@
 import os, time, sqlite3
 from fastapi import FastAPI, Request, HTTPException, Body
+from fastapi.responses import JSONResponse
+import hmac, hashlib, urllib.parse, json, os
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from platega import create_payment, verify_signature
@@ -10,6 +12,31 @@ DB = "/app/db/tutor.db"
 
 def _db():
     c = sqlite3.connect(DB); c.row_factory = sqlite3.Row; return c
+
+BOT_TOKEN = os.getenv("BOT_TOKEN","")
+ADMIN_TG_ID = int(os.getenv("ADMIN_TG_ID","0"))
+
+def verify_init_data(init_data: str) -> int:
+    if not init_data: raise HTTPException(403,"no init data")
+    pairs = dict(urllib.parse.parse_qsl(init_data, keep_blank_values=True))
+    h = pairs.pop("hash", None)
+    if not h: raise HTTPException(403,"no hash")
+    data_check = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
+    secret = hmac.new(BOT_TOKEN.encode(), "WebAppData".encode(), hashlib.sha256).digest()
+    calc = hmac.new(secret, data_check.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(calc, h): raise HTTPException(403,"bad sign")
+    return int(json.loads(pairs["user"])["id"])
+
+@app.middleware("http")
+async def admin_guard(request: Request, call_next):
+    if request.url.path.startswith("/admin/"):
+        try:
+            uid = verify_init_data(request.headers.get("X-Telegram-Init-Data",""))
+        except HTTPException:
+            return JSONResponse({"detail":"no access"}, status_code=403)
+        if uid != ADMIN_TG_ID:
+            return JSONResponse({"detail":"not admin"}, status_code=403)
+    return await call_next(request)
 
 @app.on_event("startup")
 async def startup():
@@ -42,7 +69,8 @@ async def register(d: Reg):
     c.commit(); c.close(); return {"ok": True}
 
 @app.get("/api/me")
-async def me(tg_id: int):
+async def me(request: Request):
+    tg_id = verify_init_data(request.headers.get("X-Telegram-Init-Data",""))
     c = _db()
     u = c.execute("SELECT * FROM users WHERE tg_id=?", (tg_id,)).fetchone()
     if not u: c.close(); raise HTTPException(403, "no access")
@@ -123,15 +151,6 @@ async def set_status(req: Request):
     c.execute("UPDATE lessons SET status=? WHERE id=?", (status, lid))
     c.commit(); c.close(); return {"ok": True}
 
-@app.post("/admin/reset")
-async def reset():
-    c = _db()
-    c.execute("DELETE FROM users WHERE tg_id=7431507914")
-    c.execute("DELETE FROM whitelist")
-    c.commit()
-    u = c.execute("SELECT tg_id,name FROM users").fetchall()
-    c.close()
-    return {"ok": True, "users_left": u}
 
 @app.post("/admin/delete-student")
 async def delete_student(d: dict = Body(...)):

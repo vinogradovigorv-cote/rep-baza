@@ -1,6 +1,7 @@
 const tg = window.Telegram.WebApp; tg.expand();
-const uid = (tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id)
-  || new URLSearchParams(location.search).get('tg_id') || 354495288;
+const INIT = tg.initData || '';
+const uid = (tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : null;
+if(!uid){document.getElementById('status').innerHTML='<p style=color:red>Откройте через Telegram</p>';throw new Error('no user');}
 
 const statusEl = document.getElementById('status');
 if(statusEl) statusEl.innerHTML = `<p style="font-size:12px;color:#888">uid: ${uid}</p>`;
@@ -38,7 +39,7 @@ function renderCal(){
   });
 }
 
-fetch(`/api/me?tg_id=${uid}`).then(r=>{
+fetch(`/api/me`,{headers:{'X-Telegram-Init-Data':INIT}}).then(r=>{
   if(statusEl) statusEl.innerHTML += `<p style="font-size:12px;color:#888">HTTP: ${r.status}</p>`;
   return r.json();
 }).then(d=>{
