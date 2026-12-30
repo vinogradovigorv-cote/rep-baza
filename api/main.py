@@ -206,5 +206,22 @@ async def debug_students_full():
         c.close()
         return {"error": str(e)}
 
+
+class AddStudent(BaseModel):
+    name: str; phone: str
+
+@app.post("/admin/add_student")
+async def add_student(d: AddStudent):
+    c = _db()
+    ph = normalize_phone(d.phone)
+    c.execute("INSERT OR IGNORE INTO whitelist VALUES (?,?)", (ph, int(time.time())))
+    u = c.execute("SELECT tg_id FROM users WHERE phone=?", (ph,)).fetchone()
+    if u:
+        c.execute("UPDATE users SET name=? WHERE tg_id=?", (d.name, u["tg_id"]))
+        c.commit(); c.close()
+        return {"ok": True, "tg_id": u["tg_id"], "note": "имя обновлено"}
+    c.commit(); c.close()
+    return {"ok": True, "tg_id": None, "note": "добавлен в whitelist, появится после первого /start"}
+
 # static mounted LAST so API routes match first
 app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")

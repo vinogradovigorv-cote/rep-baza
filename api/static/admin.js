@@ -21,7 +21,7 @@ async function loadStudents(){
   students = await r.json();
   document.getElementById('stSelect').innerHTML = students.map(s=>`<option value="${s.tg_id}">${s.name} (${s.phone})</option>`).join('');
   document.getElementById('stTable').innerHTML =
-    '<tr><th>Имя</th><th>Тел</th><th>Проведено</th><th>Оплачено</th><th>Сумма</th><th></th></tr>' +
+    '<tr><td colspan=6><button class="btn" onclick="addStudent()">+ ученик</button></td></tr><tr><th>Имя</th><th>Тел</th><th>Проведено</th><th>Оплачено</th><th>Сумма</th><th></th></tr>' +
     students.map(s=>`<tr><td>${s.name}</td><td>${s.phone}</td><td>${s.done}</td><td>${s.balance}</td><td>${s.paid_sum} ₽</td>
       <td><button class="btn ghost" onclick="addLessonFor(${s.tg_id})">+занятие</button>
           <button class="btn ghost" onclick="credit(${s.tg_id})">+1</button>
@@ -71,4 +71,14 @@ async function del(id){
   const r = await fetch('/admin/delete-student',{method:'POST',headers:H,body:JSON.stringify({tg_id:id})});
   if(!r.ok){alert('Ошибка '+r.status); return;}
   loadStudents(); loadCal();
+}
+
+async function addStudent(){
+  const name = prompt('Имя ученика:'); if(!name) return;
+  const phone = prompt('Телефон (79991234567):'); if(!phone) return;
+  const r = await fetch('/admin/add_student',{method:'POST',headers:H,body:JSON.stringify({name,phone})});
+  if(!r.ok){alert('Ошибка '+r.status); return;}
+  const d = await r.json();
+  alert(d.note);
+  loadStudents();
 }
