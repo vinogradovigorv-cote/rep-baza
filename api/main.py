@@ -223,5 +223,12 @@ async def add_student(d: AddStudent):
     c.commit(); c.close()
     return {"ok": True, "tg_id": None, "note": "добавлен в whitelist, появится после первого /start"}
 
+
+@app.get("/debug/token")
+async def debug_token():
+    import os
+    t=os.getenv("BOT_TOKEN","")
+    return {"len":len(t),"prefix":t[:12]}
+
 # static mounted LAST so API routes match first
 app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")
