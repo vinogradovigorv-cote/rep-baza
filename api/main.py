@@ -179,5 +179,15 @@ async def students_full():
     c.close()
     return [dict(r) for r in rows]
 
+
+@app.get("/debug/db")
+async def debug_db():
+    c = _db()
+    users = c.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+    whitelist = c.execute("SELECT COUNT(*) FROM whitelist").fetchone()[0]
+    lessons = c.execute("SELECT COUNT(*) FROM lessons").fetchone()[0]
+    c.close()
+    return {"users": users, "whitelist": whitelist, "lessons": lessons}
+
 # static mounted LAST so API routes match first
 app.mount("/", StaticFiles(directory="/app/static", html=True), name="static")
