@@ -34,13 +34,14 @@ Python 3.11+; FastAPI + Uvicorn; PostgreSQL; SQLAlchemy 2.x + Alembic; Pydantic 
 - Client sends raw Telegram initData. Never trust initDataUnsafe, client user IDs, roles, workspace IDs or student IDs.
 - Verify Telegram HMAC signature with the bot token using constant-time comparison.
 - Reject missing/duplicate critical parameters, malformed user payloads, stale auth_date and timestamps outside explicit future-skew allowance.
-- Resolve the authenticated principal server-side. Do not log raw initData.
+- On successful verification, issue a short-lived application access token (initial target: 10–15 minutes) with the verified user subject. Keep it in memory in the Mini App; do not persist it in localStorage. Re-authenticate using fresh initData when it expires. Validate disabled-user and workspace membership state on protected requests.
+- Set a configurable initData maximum age (initial target: 5 minutes) and small future clock-skew allowance. Do not log raw initData or application tokens.
 - A workspace ID in a URL/header is only a selector and must be checked against membership.
 
 ### Telegram bot
 - Bot is a trusted adapter, not an authority for arbitrary API calls.
 - Bot-to-API requests use a separate service credential and short-lived signed actor assertion containing actor Telegram ID, audience, issued-at, expiry and nonce.
-- API validates service identity and actor assertion. Never trust arbitrary tg_id in a body.
+- API validates service identity and actor assertion. Actor assertion includes a unique nonce; consumed nonces are stored with a short TTL or otherwise rejected on replay. Never trust arbitrary tg_id in a body.
 - Bot token and internal signing secret remain runtime secrets.
 
 ## Authorization
