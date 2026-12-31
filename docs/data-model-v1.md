@@ -30,7 +30,7 @@ Additional tables require a demonstrated use case. Do not add a mutable students
 
 ## Domain invariants
 - Membership links a global user to a workspace; role is never global.
-- Student may exist before Telegram account linking.
+- Student may exist before Telegram account linking. When linked, enforce a unique `(workspace_id, user_id)` pair for non-null user_id and map the Student role through that workspace's membership.
 - Lesson student and tutor membership must belong to the same workspace.
 - Lesson states: scheduled, completed, cancelled. Transitions are explicit and repeat completion/cancellation cannot repeat ledger effects.
 - Ledger is append-only. A completed lesson creates at most one debit; a successful payment creates at most one credit.
@@ -79,6 +79,7 @@ This route map is a contract baseline, not a promise every route ships in the fi
 - Unique provider_events(provider, provider_event_id).
 - Unique jobs.dedupe_key.
 - Composite foreign keys or equivalent constraints prevent cross-workspace references.
+- Enforce valid role values and at most one active owner per workspace; ownership transfer is an explicit audited operation.
 
 ## Migration policy
 - Initial migration creates an empty schema only.
