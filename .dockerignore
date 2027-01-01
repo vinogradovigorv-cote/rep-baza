@@ -1,0 +1,24 @@
+# flyctl launch added from .gitignore
+**/.env
+**/db/*.db
+**/__pycache__
+**/*.pyc
+fly.toml
+.git
+
+# Local Python environments
+.venv/
+venv/
+
+# Test and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Backend virtual environment
+.venv-backend/
+
+# Local databases and environment files
+.env
+*.sqlite
+*.sqlite3
